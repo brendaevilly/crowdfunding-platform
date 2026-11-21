@@ -756,18 +756,58 @@ async function initDashboardPage() {
     return;
   }
 
+  const perfil = (state.user.perfil || "INVESTIDOR").toUpperCase();
+
   const greeting = document.getElementById("dashboard-user-greeting");
   if (greeting) {
-    greeting.textContent = `Olá, ${state.user.nome || state.user.email}! Aqui está o resumo das suas operações e participações na plataforma.`;
+    greeting.textContent = `Olá, ${state.user.nome || state.user.email}! Aqui está o resumo das suas operações e recursos na plataforma.`;
   }
 
-  // Navegação entre abas do Painel
+  const roleBadge = document.getElementById("dashboard-user-role-badge");
+  if (roleBadge) {
+    roleBadge.textContent = `Perfil: ${perfil}`;
+    if (perfil === "ADMIN") {
+      roleBadge.style.background = "var(--primary-color)";
+      roleBadge.style.color = "#ffffff";
+    } else if (perfil === "EMPREENDEDOR") {
+      roleBadge.style.background = "#eef2ff";
+      roleBadge.style.color = "#4338ca";
+    } else {
+      roleBadge.style.background = "#f0fdf4";
+      roleBadge.style.color = "#166534";
+    }
+  }
+
+  // Navegação entre abas do Painel com controle de perfil
   const tabBtns = document.querySelectorAll(".dash-tab-btn");
   const tabPanes = document.querySelectorAll(".dash-tab-pane");
+
+  const btnInvestidor = document.querySelector('.dash-tab-btn[data-dash-tab="pane-investidor"]');
+  const btnEmpreendedor = document.querySelector('.dash-tab-btn[data-dash-tab="pane-empreendedor"]');
+  const btnAdmin = document.querySelector('.dash-tab-btn[data-dash-tab="pane-admin"]');
+
+  // Controle de visibilidade das abas por perfil
+  if (perfil === "INVESTIDOR") {
+    if (btnEmpreendedor) btnEmpreendedor.style.display = "none";
+    if (btnAdmin) btnAdmin.style.display = "none";
+  } else if (perfil === "EMPREENDEDOR") {
+    if (btnAdmin) btnAdmin.style.display = "none";
+  }
 
   tabBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       const targetId = btn.dataset.dashTab;
+
+      // Bloqueio preventivo no frontend caso o elemento seja forçado
+      if (targetId === "pane-admin" && perfil !== "ADMIN") {
+        exibirAlerta("global-alert", "Acesso restrito: apenas Administradores podem acessar este painel.", "error");
+        return;
+      }
+      if (targetId === "pane-empreendedor" && perfil === "INVESTIDOR") {
+        exibirAlerta("global-alert", "Acesso restrito: apenas Empreendedores podem criar e gerenciar campanhas.", "error");
+        return;
+      }
+
       tabBtns.forEach((b) => b.classList.remove("active"));
       tabPanes.forEach((p) => p.classList.remove("active"));
 
@@ -874,12 +914,13 @@ async function initDashboardPage() {
   // Eventos do Painel Dev
   document.getElementById("form-avancar-relogio")?.addEventListener("submit", handleAvancarRelogio);
 
-  // Se o usuário logado for EMPREENDEDOR, abre diretamente na aba correspondente
-  if (state.user?.perfil === "EMPREENDEDOR") {
-    const empBtn = document.querySelector('.dash-tab-btn[data-dash-tab="pane-empreendedor"]');
-    if (empBtn) {
-      empBtn.click();
-    }
+  // Abre diretamente na aba principal de acordo com o perfil
+  if (perfil === "EMPREENDEDOR") {
+    btnEmpreendedor?.click();
+  } else if (perfil === "ADMIN") {
+    btnAdmin?.click();
+  } else {
+    btnInvestidor?.click();
   }
 }
 
