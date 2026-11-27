@@ -8,6 +8,8 @@ dependencies = [
     "uvicorn>=0.30",
     "httpx>=0.27",
     "pika>=1.5.0",
+    "psycopg[binary]>=3.2",
+    "psycopg-pool>=3.2",
 ]
 
 [build-system]

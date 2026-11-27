@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from identidade.kyc.dominio import StatusVerificacao, VerificacaoIdentidade
+from shared.db import IntegrityErrors, violacao_unica
 
 
 class VerificacaoPendenteExistenteErro(ValueError):
@@ -69,8 +70,12 @@ def salvar_verificacao(
                 else datetime.now(UTC).isoformat(),
             ),
         )
-    except sqlite3.IntegrityError as exc:
-        if "UNIQUE constraint failed: kyc_verificacoes.usuario_id" in str(exc):
+    except IntegrityErrors as exc:
+        if violacao_unica(
+            exc,
+            sqlite="UNIQUE constraint failed: kyc_verificacoes.usuario_id",
+            pg_constraint="idx_kyc_pendente_usuario",
+        ):
             raise VerificacaoPendenteExistenteErro(
                 "O usuário já possui uma verificação PENDENTE"
             ) from exc

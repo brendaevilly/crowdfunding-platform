@@ -9,6 +9,16 @@ from shared.db import migrate, open_db, transaction
 from shared.money import from_cents, to_cents
 
 
+@pytest.fixture(autouse=True)
+def _forcar_sqlite(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Este módulo testa o backend SQLite, mesmo se DATABASE_URL_* estiver definida."""
+    import os
+
+    for nome in list(os.environ):
+        if nome.startswith("DATABASE_URL_"):
+            monkeypatch.delenv(nome)
+
+
 def test_bancos_separados(tmp_path: Path) -> None:
     """Serviços diferentes não compartilham tabelas."""
 

@@ -4,7 +4,7 @@ import re
 from contextlib import closing
 from pathlib import Path
 
-from shared.db import open_db
+from shared.db import is_postgres, migrate_postgres, open_db
 
 MIGRATIONS_DIR = Path(__file__).resolve().parents[2] / "migrations"
 
@@ -16,6 +16,15 @@ def install_messaging_schema(
     """Aplica migrations de messaging no banco de um serviço."""
     if not MIGRATIONS_DIR.is_dir():
         raise FileNotFoundError(f"Migrations de messaging não encontradas: {MIGRATIONS_DIR}")
+
+    if is_postgres(service):
+        # Usa packages/shared/migrations_pg (outbox_evento e evento_processado).
+        return migrate_postgres(
+            service,
+            MIGRATIONS_DIR,
+            data_dir,
+            table="messaging_schema_migrations",
+        )
 
     files: dict[int, Path] = {}
 

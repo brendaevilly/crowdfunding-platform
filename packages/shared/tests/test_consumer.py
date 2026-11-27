@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from contracts.eventos import AporteConfirmado
 from contracts.topicos import APORTE_CONFIRMADO
 from shared.consumer import create_events_router
-from shared.db import transaction
+from shared.db import is_postgres, transaction
 from shared.messaging_schema import install_messaging_schema
 
 
@@ -66,9 +66,13 @@ def test_tres_entregas_produzem_um_efeito(tmp_path: Path) -> None:
 
     def criar_tabela(conn: sqlite3.Connection) -> None:
         conn.execute(
-            """
+            f"""
             CREATE TABLE efeitos_teste (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {
+                "BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY"
+                if is_postgres("aportes")
+                else "INTEGER PRIMARY KEY AUTOINCREMENT"
+            },
                 evento_id TEXT NOT NULL
             )
             """

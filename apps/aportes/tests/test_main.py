@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from aportes.main import app
 from aportes.repository import inicializar_banco
-from shared.db import open_db
+from shared.db import open_db, tabelas
 
 
 def preparar_ambiente(
@@ -117,9 +117,7 @@ def test_health_e_inicializacao_do_banco(
 
     conn = open_db("aportes", tmp_path)
     try:
-        tabelas = {
-            row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
-        }
+        nomes = tabelas(conn)
     finally:
         conn.close()
 
@@ -128,7 +126,7 @@ def test_health_e_inicializacao_do_banco(
         "investidor_verificado",
         "outbox_evento",
         "evento_processado",
-    }.issubset(tabelas)
+    }.issubset(nomes)
 
 
 def test_consumir_evento_identidade_verificada(

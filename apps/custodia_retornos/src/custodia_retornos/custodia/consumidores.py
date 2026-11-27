@@ -37,7 +37,7 @@ def consumir_campanha_publicada(
 
     criada = abrir_conta(conn, conta)
 
-    conn.execute(
+    cursor = conn.execute(
         """
         UPDATE custodia_contas
         SET empreendedor_id = ?
@@ -50,7 +50,7 @@ def consumir_campanha_publicada(
             evento.empreendedor_id,
         ),
     )
-    if conn.execute("SELECT changes()").fetchone()[0] != 1:
+    if cursor.rowcount != 1:
         raise ValueError("Empreendedor divergente para a campanha")
 
     if criada:

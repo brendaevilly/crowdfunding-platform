@@ -51,8 +51,9 @@ def processar_usuario_cadastrado(
 
     cursor = conn.execute(
         """
-        INSERT OR IGNORE INTO kyc_usuarios_inicializados (usuario_id)
+        INSERT INTO kyc_usuarios_inicializados (usuario_id)
         VALUES (?)
+        ON CONFLICT DO NOTHING
         """,
         (usuario_id,),
     )

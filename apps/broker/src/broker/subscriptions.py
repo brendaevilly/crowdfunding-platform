@@ -28,9 +28,10 @@ def create_subscription(data: SubscriptionRequest) -> dict[str, str | bool]:
     def save_subscription(conn: sqlite3.Connection) -> bool:
         cursor = conn.execute(
             """
-            INSERT OR IGNORE INTO broker_subscriptions
+            INSERT INTO broker_subscriptions
                 (service, topic, url)
             VALUES (?, ?, ?)
+            ON CONFLICT DO NOTHING
             """,
             (
                 data.service,

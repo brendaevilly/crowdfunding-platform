@@ -11,9 +11,11 @@ from pathlib import Path
 
 import httpx
 
-from shared.db import open_db, transaction
+from shared.db import DatabaseErrors, open_db, transaction
 
 logger = logging.getLogger(__name__)
+
+_ERROS_DE_PUBLICACAO: tuple[type[Exception], ...] = (*DatabaseErrors, OSError, ValueError)
 
 
 def pending_events(
@@ -119,7 +121,7 @@ def run_relay(
                 broker_url=broker_url,
                 data_dir=data_dir,
             )
-        except (sqlite3.Error, OSError, ValueError):
+        except _ERROS_DE_PUBLICACAO:
             logger.exception(
                 "Erro no relay da outbox do serviço %s",
                 service,

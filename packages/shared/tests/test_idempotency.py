@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from shared.db import transaction
+from shared.db import is_postgres, transaction
 from shared.idempotency import consume_once
 from shared.messaging_schema import install_messaging_schema
 
@@ -18,9 +18,13 @@ def data_dir(tmp_path: Path) -> Path:
 
     def criar_tabela(conn: sqlite3.Connection) -> None:
         conn.execute(
-            """
+            f"""
             CREATE TABLE efeitos_teste (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {
+                "BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY"
+                if is_postgres("aportes")
+                else "INTEGER PRIMARY KEY AUTOINCREMENT"
+            },
                 evento_id TEXT NOT NULL
             )
             """

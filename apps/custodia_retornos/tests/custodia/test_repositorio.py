@@ -18,7 +18,7 @@ from custodia_retornos.custodia.repositorio import (
     listar_movimentacoes,
     registrar_movimentacao,
 )
-from shared.db import migrate, transaction
+from shared.db import IntegrityErrors, migrate, transaction
 
 MIGRATIONS = Path(__file__).resolve().parents[2] / "migrations"
 
@@ -124,7 +124,7 @@ def test_movimentacao_nao_pode_ser_alterada(banco: Path) -> None:
 
     transaction(operacao, "custodia_retornos", banco)
 
-    with pytest.raises(sqlite3.IntegrityError):
+    with pytest.raises(IntegrityErrors):
         transaction(
             lambda conn: conn.execute(
                 """
@@ -147,7 +147,7 @@ def test_movimentacao_nao_pode_ser_excluida(banco: Path) -> None:
 
     transaction(operacao, "custodia_retornos", banco)
 
-    with pytest.raises(sqlite3.IntegrityError):
+    with pytest.raises(IntegrityErrors):
         transaction(
             lambda conn: conn.execute("DELETE FROM custodia_movimentacoes"),
             "custodia_retornos",

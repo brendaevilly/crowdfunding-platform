@@ -1,6 +1,5 @@
 """Testes de persistência e migrations de Aportes."""
 
-import sqlite3
 from contextlib import closing
 from pathlib import Path
 
@@ -8,7 +7,7 @@ import pytest
 
 from aportes.domain import Aporte, Valor
 from aportes.repository import AporteRepository, inicializar_banco
-from shared.db import open_db
+from shared.db import IntegrityErrors, is_postgres, open_db, tabelas
 
 
 @pytest.fixture
@@ -28,9 +27,7 @@ def criar_aporte() -> Aporte:
 
 def test_migrations_criam_tabelas(banco: Path) -> None:
     with closing(open_db("aportes", banco)) as conn:
-        tabelas = {
-            row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
-        }
+        nomes = tabelas(conn)
 
     assert {
         "aporte",
@@ -39,7 +36,7 @@ def test_migrations_criam_tabelas(banco: Path) -> None:
         "investidor_status",
         "outbox_evento",
         "evento_processado",
-    }.issubset(tabelas)
+    }.issubset(nomes)
 
 
 @pytest.mark.parametrize("valor", [0, -1, -100])
@@ -47,7 +44,7 @@ def test_banco_rejeita_aporte_invalido(
     banco: Path,
     valor: int,
 ) -> None:
-    with closing(open_db("aportes", banco)) as conn, pytest.raises(sqlite3.IntegrityError):
+    with closing(open_db("aportes", banco)) as conn, pytest.raises(IntegrityErrors):
         conn.execute(
             """
             INSERT INTO aporte (
@@ -126,7 +123,8 @@ def test_migrations_sao_idempotentes(banco: Path) -> None:
         quantidade = conn.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()
 
     assert quantidade is not None
-    assert quantidade[0] == 6
+    # SQLite: 6 migrations incrementais; PostgreSQL: 1 baseline consolidada.
+    assert quantidade[0] == (1 if is_postgres("aportes") else 6)
 
 
 def test_aporte_confirmado_nao_pode_voltar_a_pendente(

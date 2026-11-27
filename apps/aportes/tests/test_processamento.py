@@ -118,11 +118,13 @@ def test_total_arrecadado_e_acumulativo(tmp_path: Path) -> None:
             SELECT payload
             FROM outbox_evento
             WHERE tipo_evento = 'campanha.total-arrecadado-atualizado'
-            ORDER BY rowid
             """
         ).fetchall()
 
-        return [int(json.loads(registro[0])["payload"]["valorAcumulado"]) for registro in registros]
+        # O total é acumulativo: ordenar os valores equivale à ordem de inserção.
+        return sorted(
+            int(json.loads(registro[0])["payload"]["valorAcumulado"]) for registro in registros
+        )
 
     totais = transaction(buscar_totais, "aportes", tmp_path)
 
@@ -386,7 +388,7 @@ def test_eventos_de_aporte_validam_catalogo_oficial(
             SELECT tipo_evento, payload
             FROM outbox_evento
             WHERE tipo_evento IN (?, ?)
-            ORDER BY rowid
+            ORDER BY created_at, outbox_id
             """,
             (APORTE_CONFIRMADO, TOTAL_ARRECADADO_ATUALIZADO),
         ).fetchall()

@@ -118,7 +118,7 @@ def registrar_movimentacao(
             (movimentacao.valor, movimentacao.campanha_id),
         )
     else:
-        conn.execute(
+        cursor = conn.execute(
             """
             UPDATE custodia_contas
             SET saldo_retido = saldo_retido - ?
@@ -132,7 +132,7 @@ def registrar_movimentacao(
             ),
         )
 
-        if conn.execute("SELECT changes()").fetchone()[0] != 1:
+        if cursor.rowcount != 1:
             raise ValueError("Saldo insuficiente para movimentação")
 
     return True

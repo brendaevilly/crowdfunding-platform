@@ -59,11 +59,12 @@ def salvar_notificacao(conn: sqlite3.Connection, notificacao: Notificacao) -> bo
 
     cursor = conn.execute(
         """
-        INSERT OR IGNORE INTO notificacao (
+        INSERT INTO notificacao (
             id, usuario_id, evento_origem_id, tipo_evento,
             titulo, mensagem, status_envio, lida,
             criado_em, enviado_em
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT DO NOTHING
         """,
         (
             notificacao.id,

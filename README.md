@@ -185,18 +185,34 @@ A plataforma conta com uma pirâmide de testes abrangente:
 
 ## Do Local para a Nuvem: Mapeamento de Arquitetura
 
-A arquitetura foi projetada para que cada padrão aplicado localmente tenha correspondência direta e sem atrito com serviços gerenciados em provedores de nuvem (como AWS, GCP ou Azure):
+A arquitetura foi projetada para que cada padrão aplicado localmente tenha correspondência direta e sem atrito com serviços gerenciados em provedores de nuvem:
 
 | Componente Local | Equivalente em Produção / Nuvem | Motivação & Transição Arquitetural |
 |---|---|---|
 | **Broker Local HTTP (`:3010`)** | **Amazon SQS + SNS** ou **Apache Kafka / RabbitMQ gerenciado** | No ambiente local, o broker provê fan-out, entregas at-least-once com backoff e DLQ via SQLite. Na nuvem, adota-se o padrão SNS (fan-out topics) roteando para filas SQS dedicadas por serviço com Dead Letter Queues gerenciadas. |
 | **Bancos SQLite Isolados (`data/<servico>.db`)** | **Amazon RDS PostgreSQL / Aurora** (para dados relacionais) e **Amazon DynamoDB** (para outbox/idempotência) | O princípio *Database-per-Service* permanece idêntico: cada microsserviço possui seu próprio schema/cluster isolado com credenciais exclusivas, réplicas de leitura e backups automatizados. |
-| **Launcher de Processos (`scripts/dev.py`)** | **Kubernetes (EKS / GKE)** ou **AWS ECS / Google Cloud Run** | O gerenciamento local de ciclo de vida (`up`, `kill`, `start`, health check) traduz-se em contêineres OCI com *Deployments*, *Readiness/Liveness Probes*, auto-recuperação e escalabilidade horizontal automática (HPA). |
-| **Gateway Local (`:3000`)** | **AWS API Gateway**, **Kong Gateway** ou **Ingress Controller (Envoy/Traefik)** | O roteamento por prefixo (`/api/*`), rate limiting e validação centralizada de tokens JWT passam a ser executados na camada de borda gerenciada da nuvem. |
-| **Transactional Outbox Relay** | **Debezium (Change Data Capture - CDC)** ou **DynamoDB Streams + Lambda** | Localmente, o relay publica via timer em background. Na nuvem, adota-se CDC lendo os *write-ahead logs* (WAL) do banco para streaming no Kafka/EventBridge com latência próxima de zero e sem polling. |
+| **Launcher de Processos (`scripts/dev.py`)** | **AWS ECS** | O gerenciamento local de ciclo de vida (`up`, `kill`, `start`, health check) traduz-se em contêineres OCI com *Deployments*, *Readiness/Liveness Probes*, auto-recuperação e escalabilidade horizontal automática (HPA). |
+| **Gateway Local (`:3000`)** | **AWS API Gateway** | O roteamento por prefixo (`/api/*`), rate limiting e validação centralizada de tokens JWT passam a ser executados na camada de borda gerenciada da nuvem. |
+| **Transactional Outbox Relay** | **DynamoDB Streams + Lambda** | Localmente, o relay publica via timer em background. Na nuvem, adota-se CDC lendo os *write-ahead logs* (WAL) do banco para streaming no Kafka/EventBridge com latência próxima de zero e sem polling. |
 | **Rastreamento (`scripts/trace.py`)** | **OpenTelemetry (OTel)** + **AWS X-Ray / Jaeger / Datadog** | O `x-correlation-id` propagado localmente mapeia-se no padrão W3C *TraceContext* (`traceparent`), gerando spans e gráficos de dependência distribuídos em tempo real. |
 
 ---
+
+## Rodando contra PostgreSQL / Aurora
+
+Cada serviço escolhe o banco pela variável `DATABASE_URL_<SERVICO>`: se existir, usa
+PostgreSQL; se não, SQLite em `data/`. Passo a passo na AWS (security group, criação dos
+bancos, migrations, systemd) em [`docs/AURORA.md`](docs/AURORA.md).
+
+```bash
+set -a; . ./.env; set +a                 # exporta as DATABASE_URL_*
+uv run python scripts/migrate_db.py      # aplica migrations e confere a conexão
+uv run python scripts/dev.py up
+```
+
+Migrations: `apps/<servico>/migrations/` (SQLite) e `apps/<servico>/migrations_pg/`
+(PostgreSQL). **Ao alterar o schema, altere as duas.** Para rodar a suíte contra um
+PostgreSQL local, veja a seção "Testes" de `docs/AURORA.md`.
 
 ## Estrutura do Repositório
 

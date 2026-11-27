@@ -146,11 +146,10 @@ def test_usuario_me_bloqueado_retorna_401(
     def bloquear(conn: object) -> None:
         import sqlite3
         from datetime import UTC, datetime
-
-        assert isinstance(conn, sqlite3.Connection)
+        from typing import cast
 
         repositorio.atualizar_status_usuario(
-            conn,
+            cast(sqlite3.Connection, conn),
             usuario["id"],
             StatusUsuario.BLOQUEADO,
             datetime.now(UTC),

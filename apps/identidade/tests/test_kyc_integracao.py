@@ -17,7 +17,7 @@ from identidade.contas.servico import cadastrar_usuario
 from identidade.kyc.consumidor import consumir_usuario_cadastrado
 from identidade.kyc.servico import processar_usuario_cadastrado
 from shared.consumer import create_events_router
-from shared.db import migrate, transaction
+from shared.db import IntegrityErrors, migrate, transaction
 from shared.messaging_schema import install_messaging_schema
 
 MIGRATIONS_DIR = Path(__file__).resolve().parents[1] / "migrations"
@@ -136,7 +136,7 @@ def test_aprovada_nao_pode_ser_alterada_ou_excluida(
 
     transaction(aprovar, "identidade", ambiente)
 
-    with pytest.raises(sqlite3.IntegrityError):
+    with pytest.raises(IntegrityErrors):
         transaction(
             lambda conn: conn.execute(
                 """
@@ -150,7 +150,7 @@ def test_aprovada_nao_pode_ser_alterada_ou_excluida(
             ambiente,
         )
 
-    with pytest.raises(sqlite3.IntegrityError):
+    with pytest.raises(IntegrityErrors):
         transaction(
             lambda conn: conn.execute(
                 """
@@ -189,7 +189,7 @@ def test_indice_unico_impede_duas_pendentes(
         ambiente,
     )
 
-    with pytest.raises(sqlite3.IntegrityError):
+    with pytest.raises(IntegrityErrors):
         transaction(
             lambda conn: conn.execute(
                 """

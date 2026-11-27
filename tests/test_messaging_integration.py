@@ -14,7 +14,7 @@ from broker.app import app as broker_app
 from broker.dispatcher import dispatch_pending
 from contracts.topicos import CAMPANHA_PUBLICADA
 from shared.consumer import create_events_router
-from shared.db import transaction
+from shared.db import is_postgres, transaction
 from shared.messaging_schema import install_messaging_schema
 from shared.outbox import OutboxEvent, add
 from shared.relay import publish_pending
@@ -149,9 +149,13 @@ def test_fluxo_completo_com_broker_real(
 
     def preparar(conn: sqlite3.Connection) -> None:
         conn.execute(
-            """
+            f"""
             CREATE TABLE efeitos_integracao (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {
+                "BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY"
+                if is_postgres("aportes")
+                else "INTEGER PRIMARY KEY AUTOINCREMENT"
+            },
                 campanha_id TEXT NOT NULL
             )
             """

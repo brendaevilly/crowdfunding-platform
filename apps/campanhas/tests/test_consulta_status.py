@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from campanhas.app import criar_campanhas_app
 from campanhas.repository import inicializar_banco
 from campanhas.usuarios_cache import consumir_usuario_cadastrado
-from shared.db import open_db
+from shared.db import is_postgres, open_db
 
 
 @pytest.fixture
@@ -97,6 +97,10 @@ def test_status_sincrono_fora_do_prazo_responde_encerrada_regra_2(
     assert dados["status"] == "ENCERRADA"
 
 
+@pytest.mark.skipif(
+    is_postgres("campanhas"),
+    reason="meta_atingida é coluna gerada só do SQLite; no PostgreSQL é property de domínio",
+)
 def test_coluna_gerada_meta_atingida_nao_e_gravavel(
     client_e_dados: tuple[TestClient, Path],
 ) -> None:

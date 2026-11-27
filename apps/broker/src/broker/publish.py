@@ -30,9 +30,11 @@ def publish_event(data: PublishRequest) -> dict[str, str | bool | int]:
     def save_event(conn: sqlite3.Connection) -> dict[str, str | bool | int]:
         cursor = conn.execute(
             """
-            INSERT OR IGNORE INTO broker_events
+            INSERT INTO broker_events
                 (event_id, topic, payload, correlation_id)
             VALUES (?, ?, ?, ?)
+            ON CONFLICT DO NOTHING
+            RETURNING id
             """,
             (
                 data.eventId,
@@ -42,14 +44,16 @@ def publish_event(data: PublishRequest) -> dict[str, str | bool | int]:
             ),
         )
 
-        if cursor.rowcount == 0:
+        inserted = cursor.fetchone()
+
+        if inserted is None:
             return {
                 "eventId": data.eventId,
                 "created": False,
                 "deliveries": 0,
             }
 
-        event_db_id = cursor.lastrowid
+        event_db_id = inserted[0]
 
         subscribers = conn.execute(
             """

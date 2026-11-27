@@ -99,12 +99,13 @@ def _seeder_campanhas_demo(data_dir: str | Path = "data") -> None:
         for cid, emp_id, titulo, desc, meta, arrecadado in campanhas_demo:
             conn.execute(
                 """
-                INSERT OR IGNORE INTO campanhas (
+                INSERT INTO campanhas (
                     id, empreendedor_id, titulo, descricao, meta,
                     prazo_inicio, prazo_fim, status, valor_arrecadado,
                     motivo_reprovacao, versao, criado_em, atualizado_em
                 )
                 VALUES (?, ?, ?, ?, ?, ?, ?, 'PUBLICADA', ?, NULL, 1, ?, ?)
+                ON CONFLICT DO NOTHING
                 """,
                 (
                     cid,

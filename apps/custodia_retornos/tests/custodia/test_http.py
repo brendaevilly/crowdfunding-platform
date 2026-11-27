@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -13,6 +12,7 @@ from fastapi.testclient import TestClient
 import custodia_retornos.app as modulo_app
 from contracts.topicos import APORTE_CONFIRMADO, CAMPANHA_PUBLICADA
 from shared.consumer import create_events_router
+from shared.db import IntegrityErrors, tabelas
 
 
 def criar_entrega(
@@ -94,13 +94,10 @@ def test_aplicacao_inicializa_migrations(
         from shared.db import open_db
 
         with open_db("custodia_retornos", tmp_path) as conn:
-            tabelas = {
-                row[0]
-                for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
-            }
+            nomes = tabelas(conn)
 
-    assert "custodia_contas" in tabelas
-    assert "custodia_movimentacoes" in tabelas
+    assert "custodia_contas" in nomes
+    assert "custodia_movimentacoes" in nomes
 
 
 def test_eventos_abrem_conta_e_registram_retencao(
@@ -776,26 +773,29 @@ def test_distribuicao_proporcional_via_http(
             assert lote is not None
             assert item is not None
 
-            with pytest.raises(sqlite3.IntegrityError):
+            with pytest.raises(IntegrityErrors):
                 conn.execute(
                     "UPDATE retornos_lotes_distribuicao "
                     "SET valor_total = valor_total + 1 WHERE lote_id = ?",
                     (lote[0],),
                 )
+            conn.rollback()  # PostgreSQL aborta a transação após o erro
 
-            with pytest.raises(sqlite3.IntegrityError):
+            with pytest.raises(IntegrityErrors):
                 conn.execute(
                     "DELETE FROM retornos_lotes_distribuicao WHERE lote_id = ?",
                     (lote[0],),
                 )
+            conn.rollback()  # PostgreSQL aborta a transação após o erro
 
-            with pytest.raises(sqlite3.IntegrityError):
+            with pytest.raises(IntegrityErrors):
                 conn.execute(
                     "UPDATE retornos_distribuicao_itens SET valor = valor + 1 WHERE retorno_id = ?",
                     (item[0],),
                 )
+            conn.rollback()  # PostgreSQL aborta a transação após o erro
 
-            with pytest.raises(sqlite3.IntegrityError):
+            with pytest.raises(IntegrityErrors):
                 conn.execute(
                     "DELETE FROM retornos_distribuicao_itens WHERE retorno_id = ?",
                     (item[0],),

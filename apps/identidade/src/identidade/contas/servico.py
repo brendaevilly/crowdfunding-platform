@@ -26,7 +26,7 @@ from shared.auth import (
     segredo_do_ambiente,
 )
 from shared.correlation import get_correlation_id
-from shared.db import open_db, transaction
+from shared.db import IntegrityErrors, open_db, transaction
 from shared.outbox import OutboxEvent, add
 
 
@@ -92,7 +92,7 @@ def cadastrar_usuario(
         try:
             repositorio.salvar_usuario(conn, usuario)
 
-        except sqlite3.IntegrityError as exc:
+        except IntegrityErrors as exc:
             if "contas_usuarios.email" in str(exc) or "UNIQUE" in str(exc).upper():
                 raise EmailJaCadastradoErro(f"E-mail já cadastrado: {email.valor}") from exc
 
