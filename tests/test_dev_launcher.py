@@ -98,3 +98,15 @@ def test_parser_aceita_comandos() -> None:
     assert ap.parse_args(["only", "aportes", "campanhas"]).servicos == ["aportes", "campanhas"]
     assert ap.parse_args(["kill", "aportes"]).servico == "aportes"
     assert ap.parse_args(["start", "aportes"]).cmd == "start"
+
+
+def test_so_o_gateway_pode_sair_de_localhost() -> None:
+    assert dev.host_do_servico("gateway", {}) == "127.0.0.1"
+    assert dev.host_do_servico("gateway", {"GATEWAY_HOST": "0.0.0.0"}) == "0.0.0.0"  # noqa: S104
+    assert dev.host_do_servico("gateway", {"GATEWAY_HOST": "  "}) == "127.0.0.1"
+
+
+@pytest.mark.parametrize("nome", [n for n in dev.ORDEM if n != "gateway"])
+def test_servicos_internos_nunca_ficam_expostos(nome: str) -> None:
+    ambiente = {"GATEWAY_HOST": "0.0.0.0", "SERVICE_HOST": "0.0.0.0"}  # noqa: S104
+    assert dev.host_do_servico(nome, ambiente) == "127.0.0.1"

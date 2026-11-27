@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import time
 import urllib.error
 import urllib.request
@@ -195,7 +196,8 @@ def main() -> None:
         print(f"aporte {indice}:      R$ {valor / 100:.2f} -> HTTP {status}")
 
     print(f"\nPronto. Senha de todos os usuários de demonstração: {SENHA}")
-    print("Interface: http://127.0.0.1:3000")
+    # Na EC2, defina PUBLIC_URL (ex.: http://IP-PUBLICO) para mostrar o endereço de acesso.
+    print(f"Interface: {os.environ.get('PUBLIC_URL') or args.gateway}")
 
 
 if __name__ == "__main__":

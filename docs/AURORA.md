@@ -73,6 +73,50 @@ sudo systemctl daemon-reload && sudo systemctl enable --now crowdfunding
 (ajuste `User` e os caminhos; confira `which uv`). Libere no security group da EC2 apenas a
 porta do gateway (3000) para quem precisa acessá-lo.
 
+## 4.1 Acessar o frontend pela internet
+
+O frontend é servido pelo gateway (`/`, `/login.html`, `/static/app.js`) e chama a API por
+caminhos relativos (`/api/...`), então funciona em qualquer endereço. Por padrão o gateway
+escuta só em `127.0.0.1`; os demais serviços **nunca** saem de localhost (o launcher força
+isso), porque confiam no cabeçalho `x-user-id` que o gateway injeta.
+
+**Opção A, direto na porta 3000** (mais simples, HTTP sem criptografia):
+
+1. No `.env`: `GATEWAY_HOST=0.0.0.0` e `PUBLIC_URL=http://IP-PUBLICO-DA-EC2:3000`.
+2. Security group da EC2: regra de entrada TCP 3000 (origem `0.0.0.0/0` ou só o seu IP).
+3. Reinicie o serviço. Acesse `http://IP-PUBLICO-DA-EC2:3000`.
+
+**Opção B, Nginx na frente** (recomendada; permite HTTPS e deixa o gateway em localhost):
+
+```bash
+sudo apt install -y nginx
+sudo tee /etc/nginx/sites-available/crowdfunding >/dev/null <<'CONF'
+server {
+    listen 80;
+    server_name _;            # troque pelo seu domínio, se tiver
+    client_max_body_size 10m;
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+CONF
+sudo ln -sf /etc/nginx/sites-available/crowdfunding /etc/nginx/sites-enabled/crowdfunding
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Security group da EC2: libere 80 (e 443 com HTTPS); **não** libere a 3000. O limite de
+requisições do gateway usa o IP do cliente; o uvicorn lê o `X-Forwarded-For` do Nginx
+porque ele roda na mesma máquina (127.0.0.1), então cada usuário tem o seu limite.
+
+HTTPS: com um domínio apontando para o IP da EC2, `sudo apt install -y certbot python3-certbot-nginx`
+e `sudo certbot --nginx -d seu.dominio`. Sem HTTPS, senhas e o token de login trafegam sem
+criptografia: use só para demonstração.
+
 ## 5. O que muda no comportamento
 
 | Assunto | SQLite | PostgreSQL |

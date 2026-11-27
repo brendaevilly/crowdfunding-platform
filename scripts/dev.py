@@ -26,6 +26,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -103,6 +104,19 @@ def comando_servico(nome: str, raiz: Path = RAIZ) -> list[str]:
     if (raiz / "apps" / nome / "src" / nome / "main.py").is_file():
         return [py, "-m", f"{nome}.main"]
     return [py, "-m", "shared.http.placeholder", nome]
+
+
+def host_do_servico(nome: str, ambiente: Mapping[str, str]) -> str:
+    """Endereço em que o serviço escuta.
+
+    Só o gateway pode sair de 127.0.0.1, e apenas se GATEWAY_HOST estiver definido (ex.:
+    0.0.0.0 na EC2). Os demais serviços confiam no cabeçalho x-user-id que o gateway
+    injeta; expô-los permitiria burlar a autenticação, então ficam sempre locais, mesmo
+    que SERVICE_HOST esteja definido no ambiente.
+    """
+    if nome == "gateway":
+        return ambiente.get("GATEWAY_HOST", "").strip() or "127.0.0.1"
+    return "127.0.0.1"
 
 
 def proximo_backoff(atual: float) -> float:
@@ -211,6 +225,7 @@ class Launcher:
             env["VIRTUAL_ENV"] = str(venv_dir)
             scripts_dir = venv_dir / ("Scripts" if sys.platform == "win32" else "bin")
             env["PATH"] = os.pathsep.join([str(scripts_dir), env.get("PATH", "")])
+        env["SERVICE_HOST"] = host_do_servico(nome, os.environ)
         env.setdefault("IDENTIDADE_AUTO_ATIVAR", "true")
         env.setdefault("KYC_HASH_SECRET", "segredo-kyc-hash-padrao-desenvolvimento-32b")
         env.setdefault("CAMPANHAS_SEED_DEMO", "true")
